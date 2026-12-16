@@ -99,9 +99,12 @@ docker compose up -d --build
 - **MLflow** `http://localhost:5000` (SQLite + artifact proxy, volume `./mlflow`);
 - **Airflow** `http://localhost:8080` (standalone, DAG `retraining_pipeline`, `@daily`).
 
-Если pip в Docker не достаёт pypi.org, пересоберите с зеркалом:
+Если pip в Docker не достаёт pypi.org, пересоберите с зеркалом (переменная `PIP_INDEX_URL` пробрасывается как build arg):
 ```bash
-docker compose build --build-arg PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+# Linux / macOS:
+PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ docker compose build
+# Windows PowerShell:
+$env:PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"; docker compose build
 ```
 (в Dockerfile'ах также добавлены `libgomp1` для LightGBM/XGBoost и совместимые с Airflow 2.10.5 версии `cryptography`/`cffi`).
 

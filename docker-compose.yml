@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.mlflow
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
     image: hw5-mlflow:latest
     container_name: hw5-mlflow
     command: >
@@ -41,6 +43,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.airflow
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
     image: hw5-airflow:latest
     container_name: hw5-airflow
     depends_on:
