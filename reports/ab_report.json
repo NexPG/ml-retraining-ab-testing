@@ -1,0 +1,223 @@
+{
+  "timestamp": "2026-12-16T09:01:38.865740+00:00",
+  "traffic": {
+    "total_requests": 4001,
+    "unique_users": 4000,
+    "requests_with_feedback": 4001,
+    "feedback_coverage": 1.0,
+    "groups": {
+      "A": {
+        "requests": 1810,
+        "labeled": 1810
+      },
+      "B": {
+        "requests": 2191,
+        "labeled": 2191
+      }
+    },
+    "traffic_split_b_config_history": [
+      0.5,
+      0.7
+    ]
+  },
+  "version_map": {
+    "A": {
+      "model_version": "1",
+      "model_stage": "Production",
+      "model_name": "conversion_churn_model"
+    },
+    "B": {
+      "model_version": "2",
+      "model_stage": "Staging",
+      "model_name": "conversion_churn_model"
+    }
+  },
+  "groups": {
+    "A": {
+      "n_requests": 1810,
+      "n_feedback": 1810,
+      "accuracy": 0.661878,
+      "accuracy_ci95": [
+        0.639762,
+        0.683309
+      ],
+      "precision": 0.52924,
+      "recall": 0.808036,
+      "f1": 0.639576,
+      "roc_auc": 0.77,
+      "log_loss": 0.676932,
+      "confusion_matrix": {
+        "tn": 655,
+        "fp": 483,
+        "fn": 129,
+        "tp": 543
+      },
+      "correct": 1198,
+      "incorrect": 612,
+      "positive_predictions": 1026,
+      "positive_rate": 0.566851,
+      "avg_probability": 0.549779,
+      "avg_latency_ms": 4.544,
+      "business": {
+        "conversion_rate": 0.371271,
+        "targeted_conversion_rate": 0.52924,
+        "targeted_users": 1026,
+        "captured_conversions": 543,
+        "total_conversions": 672,
+        "offer_cost_total": 15390.0,
+        "gross_revenue_total": 80640.0,
+        "net_revenue_total": 65250.0,
+        "revenue_per_user": 36.049724,
+        "user_engagement_usage_hours": 29.9303,
+        "user_engagement_score": 38.0224
+      },
+      "model_version": "1",
+      "model_stage": "Production",
+      "model_name": "conversion_churn_model"
+    },
+    "B": {
+      "n_requests": 2191,
+      "n_feedback": 2191,
+      "accuracy": 0.801004,
+      "accuracy_ci95": [
+        0.783766,
+        0.817188
+      ],
+      "precision": 0.76593,
+      "recall": 0.697041,
+      "f1": 0.729864,
+      "roc_auc": 0.878242,
+      "log_loss": 0.421963,
+      "confusion_matrix": {
+        "tn": 1166,
+        "fp": 180,
+        "fn": 256,
+        "tp": 589
+      },
+      "correct": 1755,
+      "incorrect": 436,
+      "positive_predictions": 769,
+      "positive_rate": 0.350981,
+      "avg_probability": 0.382753,
+      "avg_latency_ms": 4.525,
+      "business": {
+        "conversion_rate": 0.385669,
+        "targeted_conversion_rate": 0.76593,
+        "targeted_users": 769,
+        "captured_conversions": 589,
+        "total_conversions": 845,
+        "offer_cost_total": 11535.0,
+        "gross_revenue_total": 101400.0,
+        "net_revenue_total": 89865.0,
+        "revenue_per_user": 41.015518,
+        "user_engagement_usage_hours": 30.0979,
+        "user_engagement_score": 38.0487
+      },
+      "model_version": "2",
+      "model_stage": "Staging",
+      "model_name": "conversion_churn_model"
+    }
+  },
+  "differences_b_minus_a": {
+    "accuracy": 0.139126,
+    "accuracy_bootstrap_ci95": [
+      0.111931,
+      0.167671
+    ],
+    "f1": 0.090288,
+    "f1_relative_pct": 14.12,
+    "precision": 0.23669,
+    "recall": -0.110995,
+    "roc_auc": 0.108242,
+    "net_revenue": 24615.0,
+    "revenue_per_user": 4.965794
+  },
+  "statistical_tests": {
+    "alpha": 0.05,
+    "accuracy_chi_square_correctness": {
+      "table": [
+        [
+          1198,
+          612
+        ],
+        [
+          1755,
+          436
+        ]
+      ],
+      "chi2": 99.238277,
+      "p_value": 2.2387789441147446e-23,
+      "dof": 1,
+      "significant": true
+    },
+    "conversion_rate_sanity_chi_square": {
+      "table": [
+        [
+          672,
+          1138
+        ],
+        [
+          845,
+          1346
+        ]
+      ],
+      "chi2": 0.872875,
+      "p_value": 0.3501605238117217,
+      "dof": 1,
+      "significant": false
+    },
+    "targeted_conversion_chi_square": {
+      "table": [
+        [
+          543,
+          483
+        ],
+        [
+          589,
+          180
+        ]
+      ],
+      "chi2": 105.715353,
+      "p_value": 8.512527509857552e-25,
+      "dof": 1,
+      "significant": true
+    },
+    "revenue_per_user_welch_t_test": {
+      "t_stat": 2.833033,
+      "p_value": 0.004634961540618343,
+      "significant": true,
+      "mean_a": 36.049724,
+      "mean_b": 41.015518,
+      "mean_diff_b_minus_a": 4.965794
+    },
+    "bootstrap_accuracy_diff_ci95": [
+      0.111931,
+      0.167671
+    ]
+  },
+  "checks": {
+    "b_accuracy_better": true,
+    "accuracy_diff_significant_chi2": true,
+    "b_f1_better": true,
+    "b_precision_not_worse": true,
+    "b_net_revenue_not_worse": true,
+    "b_revenue_per_user_not_worse": true,
+    "traffic_balance_ok": true
+  },
+  "decision": {
+    "winner": "B",
+    "promote_to_production": true,
+    "promotion_criteria": "B accuracy > A accuracy AND chi-square p < 0.05 AND B F1 better, precision/net revenue/revenue per user not worse, traffic balance OK",
+    "reasons": [
+      "Challenger B (v2) statistically significantly improves accuracy: 0.6619 → 0.8010 (Δ=+0.1391, 95% bootstrap CI [+0.1119, +0.1677], chi-square p=2.239e-23 < 0.05).",
+      "F1 0.6396 → 0.7299 (+0.0903), precision 0.5292 → 0.7659 (+0.2367). Recall changed 0.8080 → 0.6970: champion over-targeted low-intent users (many false positives); the precision/revenue gain outweighs this trade-off.",
+      "Business impact: net revenue 65250 → 89865 (+41.02 per user), targeted conversion rate 52.92% → 76.59%.",
+      "Random split sanity check passed: overall conversion rates between groups are not significantly different."
+    ]
+  },
+  "config": {
+    "revenue_per_conversion": 120.0,
+    "offer_discount_cost": 15.0,
+    "significance_alpha": 0.05
+  }
+}

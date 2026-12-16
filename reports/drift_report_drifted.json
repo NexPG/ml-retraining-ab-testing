@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-12-16T08:56:17.085824+00:00",
+  "drift_detected": true,
+  "retraining_triggered": true,
+  "decision_reason": "max PSI 4.7774 (tenure_months) > threshold 0.2",
+  "psi_threshold": 0.2,
+  "ks_alpha": 0.05,
+  "max_psi": 4.77739,
+  "max_psi_feature": "tenure_months",
+  "max_psi_interpretation": "significant drift",
+  "drifted_features": [
+    "age",
+    "tenure_months",
+    "monthly_spend",
+    "usage_hours",
+    "support_calls",
+    "num_logins",
+    "discount_rate",
+    "engagement_score"
+  ],
+  "ks_significant_features": [
+    "age",
+    "tenure_months",
+    "monthly_spend",
+    "usage_hours",
+    "support_calls",
+    "num_logins",
+    "discount_rate",
+    "engagement_score"
+  ],
+  "n_reference": 4000,
+  "n_current": 4000,
+  "features": {
+    "age": {
+      "psi": 1.073865,
+      "ks_statistic": 0.4285,
+      "ks_pvalue": 0.0,
+      "reference_mean": 37.8887,
+      "current_mean": 49.6881,
+      "reference_median": 37.9916,
+      "current_median": 49.7581,
+      "mean_change_pct": 31.14
+    },
+    "tenure_months": {
+      "psi": 4.77739,
+      "ks_statistic": 0.53275,
+      "ks_pvalue": 0.0,
+      "reference_mean": 30.1751,
+      "current_mean": 14.0215,
+      "reference_median": 30.1529,
+      "current_median": 13.921,
+      "mean_change_pct": -53.53
+    },
+    "monthly_spend": {
+      "psi": 1.024707,
+      "ks_statistic": 0.40925,
+      "ks_pvalue": 4.658162054563692e-300,
+      "reference_mean": 49.6211,
+      "current_mean": 85.139,
+      "reference_median": 44.4894,
+      "current_median": 74.6873,
+      "mean_change_pct": 71.58
+    },
+    "usage_hours": {
+      "psi": 1.075693,
+      "ks_statistic": 0.43075,
+      "ks_pvalue": 0.0,
+      "reference_mean": 19.9997,
+      "current_mean": 30.0182,
+      "reference_median": 19.8302,
+      "current_median": 29.8472,
+      "mean_change_pct": 50.09
+    },
+    "support_calls": {
+      "psi": 1.040893,
+      "ks_statistic": 0.43975,
+      "ks_pvalue": 0.0,
+      "reference_mean": 1.5065,
+      "current_mean": 3.238,
+      "reference_median": 1.0,
+      "current_median": 3.0,
+      "mean_change_pct": 114.94
+    },
+    "num_logins": {
+      "psi": 1.499452,
+      "ks_statistic": 0.4805,
+      "ks_pvalue": 0.0,
+      "reference_mean": 11.969,
+      "current_mean": 7.978,
+      "reference_median": 12.0,
+      "current_median": 8.0,
+      "mean_change_pct": -33.34
+    },
+    "discount_rate": {
+      "psi": 4.559024,
+      "ks_statistic": 0.5615,
+      "ks_pvalue": 0.0,
+      "reference_mean": 0.152,
+      "current_mean": 0.3268,
+      "reference_median": 0.1543,
+      "current_median": 0.3263,
+      "mean_change_pct": 115.04
+    },
+    "engagement_score": {
+      "psi": 0.77944,
+      "ks_statistic": 0.371,
+      "ks_pvalue": 2.5987054146863747e-245,
+      "reference_mean": 49.8178,
+      "current_mean": 38.0394,
+      "reference_median": 49.8449,
+      "current_median": 38.0932,
+      "mean_change_pct": -23.64
+    }
+  },
+  "reference_path": "data/reference_train.csv",
+  "current_path": "data/current_batch.csv"
+}

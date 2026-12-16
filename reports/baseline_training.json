@@ -1,0 +1,30 @@
+{
+  "run_id": "0b915e5e604e4e46859102e87cdc1e50",
+  "run_name": "baseline-v1-reference",
+  "model_name": "conversion_churn_model",
+  "model_version": "1",
+  "best_algorithm": "LogisticRegression",
+  "holdout_metrics": {
+    "accuracy": 0.7175,
+    "precision": 0.655678,
+    "recall": 0.575563,
+    "f1": 0.613014,
+    "roc_auc": 0.796336,
+    "confusion_matrix": {
+      "labels": [
+        0,
+        1
+      ],
+      "tn": 395,
+      "fp": 94,
+      "fn": 132,
+      "tp": 179
+    },
+    "n_samples": 800
+  },
+  "train_seconds": 91.02,
+  "data_path": "data\\reference_train.csv",
+  "local_model_path": "models/conversion_churn_model_baseline-v1-reference.pkl",
+  "comparison_rows": 11,
+  "stage": "Production"
+}

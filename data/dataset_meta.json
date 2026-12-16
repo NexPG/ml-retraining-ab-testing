@@ -1,0 +1,25 @@
+{
+  "seed": 42,
+  "n_rows": {
+    "reference": 4000,
+    "current": 4000,
+    "stable": 2000
+  },
+  "conversion_rate": {
+    "reference": 0.3887,
+    "current": 0.3792,
+    "stable": 0.3995
+  },
+  "feature_columns": [
+    "age",
+    "tenure_months",
+    "monthly_spend",
+    "usage_hours",
+    "support_calls",
+    "num_logins",
+    "discount_rate",
+    "engagement_score"
+  ],
+  "target_column": "converted",
+  "drift_description": "current_batch: covariate shift (age +12, tenure -16, spend x1.65, usage +10, calls +1.7, logins -4, discount +0.18, engagement -12) plus concept drift (changed signs/weights for age, tenure, spend)"
+}

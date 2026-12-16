@@ -1,0 +1,14 @@
+FROM apache/airflow:2.10.5-python3.11
+
+ARG PIP_INDEX_URL=https://pypi.org/simple
+
+USER root
+# libgomp1 is required by LightGBM (OpenMP runtime) used by PyCaret.
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+USER airflow
+COPY --chown=airflow:root requirements-airflow.txt /tmp/requirements-airflow.txt
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r /tmp/requirements-airflow.txt
+
+ENV PROJECT_DIR=/opt/airflow/project
+ENV PYTHONPATH=/opt/airflow/project
+WORKDIR /opt/airflow

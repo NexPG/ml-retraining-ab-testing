@@ -1,0 +1,99 @@
+{
+  "timestamp": "2026-12-16T08:59:50.981283+00:00",
+  "drift_detected": false,
+  "retraining_triggered": false,
+  "decision_reason": "max PSI 0.0111 (discount_rate) <= threshold 0.2",
+  "psi_threshold": 0.2,
+  "ks_alpha": 0.05,
+  "max_psi": 0.011103,
+  "max_psi_feature": "discount_rate",
+  "max_psi_interpretation": "stable",
+  "drifted_features": [],
+  "ks_significant_features": [],
+  "n_reference": 4000,
+  "n_current": 2000,
+  "features": {
+    "age": {
+      "psi": 0.00497,
+      "ks_statistic": 0.0145,
+      "ks_pvalue": 0.9406832052876208,
+      "reference_mean": 37.8887,
+      "current_mean": 37.9515,
+      "reference_median": 37.9916,
+      "current_median": 37.8808,
+      "mean_change_pct": 0.17
+    },
+    "tenure_months": {
+      "psi": 0.004715,
+      "ks_statistic": 0.0215,
+      "ks_pvalue": 0.5661928188753995,
+      "reference_mean": 30.1751,
+      "current_mean": 30.6693,
+      "reference_median": 30.1529,
+      "current_median": 30.4238,
+      "mean_change_pct": 1.64
+    },
+    "monthly_spend": {
+      "psi": 0.009705,
+      "ks_statistic": 0.02575,
+      "ks_pvalue": 0.3377318489630856,
+      "reference_mean": 49.6211,
+      "current_mean": 49.8007,
+      "reference_median": 44.4894,
+      "current_median": 45.6455,
+      "mean_change_pct": 0.36
+    },
+    "usage_hours": {
+      "psi": 0.006965,
+      "ks_statistic": 0.02675,
+      "ks_pvalue": 0.29403656227940034,
+      "reference_mean": 19.9997,
+      "current_mean": 20.2083,
+      "reference_median": 19.8302,
+      "current_median": 20.1053,
+      "mean_change_pct": 1.04
+    },
+    "support_calls": {
+      "psi": 0.002244,
+      "ks_statistic": 0.01775,
+      "ks_pvalue": 0.7926414953754704,
+      "reference_mean": 1.5065,
+      "current_mean": 1.468,
+      "reference_median": 1.0,
+      "current_median": 1.0,
+      "mean_change_pct": -2.56
+    },
+    "num_logins": {
+      "psi": 0.009157,
+      "ks_statistic": 0.0185,
+      "ks_pvalue": 0.7491308099183549,
+      "reference_mean": 11.969,
+      "current_mean": 12.0405,
+      "reference_median": 12.0,
+      "current_median": 12.0,
+      "mean_change_pct": 0.6
+    },
+    "discount_rate": {
+      "psi": 0.011103,
+      "ks_statistic": 0.01775,
+      "ks_pvalue": 0.7926414953754704,
+      "reference_mean": 0.152,
+      "current_mean": 0.153,
+      "reference_median": 0.1543,
+      "current_median": 0.1511,
+      "mean_change_pct": 0.69
+    },
+    "engagement_score": {
+      "psi": 0.005581,
+      "ks_statistic": 0.0205,
+      "ks_pvalue": 0.627133990558862,
+      "reference_mean": 49.8178,
+      "current_mean": 50.1523,
+      "reference_median": 49.8449,
+      "current_median": 50.239,
+      "mean_change_pct": 0.67
+    }
+  },
+  "reference_path": "data/reference_train.csv",
+  "current_path": "data/current_batch_stable.csv"
+}

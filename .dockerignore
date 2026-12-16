@@ -1,0 +1,17 @@
+.git
+.gitignore
+.dev-diary
+.venv
+.env
+__pycache__
+*.pyc
+.pytest_cache
+mlflow
+reports
+logs
+models
+runtime
+data
+docs
+presentation
+docker

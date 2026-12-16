@@ -1,0 +1,39 @@
+# Development diary (local only, never pushed)
+.dev-diary/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Secrets & local config
+.env
+
+# Runtime artifacts
+mlflow/mlflow.db
+mlflow/artifacts/
+mlflow/.trash/
+runtime/
+airflow-logs/
+models/*.pkl
+models/*.joblib
+logs/*.csv
+logs/*.jsonl
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Node helper deps / local wheel cache used only for building screenshots/docker locally
+node_modules/
+package-lock.json
+docker/wheels/

@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-12-16T09:10:01.891606+00:00",
+  "promotion": {
+    "model_name": "conversion_churn_model",
+    "version": "2",
+    "stage": "Production",
+    "reason": "A/B test passed: challenger v2 vs champion v1, accuracy 0.6619 -> 0.8010 (+0.1391), chi-square p=2.239e-23, F1 0.6396 -> 0.7299. Promoted to Production; previous champion v1 archived."
+  },
+  "model_versions_after": [
+    {
+      "version": "1",
+      "stage": "Archived",
+      "status": "READY",
+      "run_id": "0b915e5e604e4e46859102e87cdc1e50",
+      "creation_timestamp": 1797410747841,
+      "description": "Baseline model trained on reference data (data\\reference_train.csv); holdout F1=0.6130, ROC-AUC=0.7963. Initial Production champion."
+    },
+    {
+      "version": "2",
+      "stage": "Production",
+      "status": "READY",
+      "run_id": "b4bc59a79897410c992bf7d2b336ea05",
+      "creation_timestamp": 1797411503670,
+      "description": "A/B test passed: challenger v2 vs champion v1, accuracy 0.6619 -> 0.8010 (+0.1391), chi-square p=2.239e-23, F1 0.6396 -> 0.7299. Promoted to Production; previous champion v1 archived."
+    }
+  ],
+  "evidence": {
+    "accuracy_a": 0.661878,
+    "accuracy_b": 0.801004,
+    "accuracy_diff": 0.139126,
+    "chi_square_p_value": 2.2387789441147446e-23,
+    "f1_a": 0.639576,
+    "f1_b": 0.729864,
+    "net_revenue_a": 65250.0,
+    "net_revenue_b": 89865.0
+  }
+}

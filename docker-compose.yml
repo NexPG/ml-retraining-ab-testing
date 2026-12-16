@@ -1,0 +1,80 @@
+services:
+  mlflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    image: hw5-mlflow:latest
+    container_name: hw5-mlflow
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --serve-artifacts
+      --artifacts-destination /mlflow/artifacts
+      --host 0.0.0.0
+      --port 5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./mlflow:/mlflow
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: hw5-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  airflow:
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    image: hw5-airflow:latest
+    container_name: hw5-airflow
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: "/opt/airflow/dags"
+      AIRFLOW__CORE__DEFAULT_TIMEZONE: "UTC"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "postgresql+psycopg2://airflow:airflow@postgres/airflow"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "True"
+      MLFLOW_TRACKING_URI: "http://mlflow:5000"
+      MLFLOW_EXPERIMENT_NAME: "conversion_retraining"
+      MODEL_NAME: "conversion_churn_model"
+      TARGET_COLUMN: "converted"
+      REFERENCE_DATA_PATH: "data/reference_train.csv"
+      CURRENT_DATA_PATH: "data/current_batch.csv"
+      DRIFT_PSI_THRESHOLD: "0.2"
+      DRIFT_KS_ALPHA: "0.05"
+      AUTOML_OPTIMIZE_METRIC: "f1"
+      AUTOML_FOLD: "5"
+      MIN_HOLDOUT_F1: "0.55"
+      MIN_HOLDOUT_ROC_AUC: "0.70"
+      PYTHONPATH: "/opt/airflow/project"
+      PROJECT_DIR: "/opt/airflow/project"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - .:/opt/airflow/project
+    command: ["bash", "-c", "airflow standalone"]
+
+volumes:
+  pgdata:
