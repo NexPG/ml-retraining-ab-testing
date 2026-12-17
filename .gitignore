@@ -1,6 +1,13 @@
 # Development diary (local only, never pushed)
 .dev-diary/
 
+# Presentation (kept locally, not pushed)
+presentation/
+
+# Assignment TZ source PDFs and screenshots (kept locally)
+docs/tz/
+docs/screenshots/
+
 # Python
 .venv/
 __pycache__/
