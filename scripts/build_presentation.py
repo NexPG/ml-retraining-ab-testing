@@ -275,7 +275,7 @@ for val, label in kpis:
     add_text(s, kx, 5.62, 2.2, 0.36, val, size=18, bold=True, color=WHITE)
     add_text(s, kx, 5.98, 2.2, 0.25, label, size=9.5, color=_rgb("94A3B8"))
     kx += 2.28
-add_text(s, 0.78, 6.8, 8.0, 0.3, "Максим Федулаев  ·  16.12.2026", size=10.5, color=_rgb("64748B"))
+add_text(s, 0.78, 6.8, 8.0, 0.3, "Максим Федулаев", size=10.5, color=_rgb("64748B"))
 
 # =====================================================================
 # 2. ARCHITECTURE
