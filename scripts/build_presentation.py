@@ -669,29 +669,26 @@ add_card(s, 7.55, 1.3, 5.38, 5.67, title="Как воспроизвести", ac
          ])
 
 # =====================================================================
-# 22. CONCLUSIONS / CHECKLIST
+# 22. CONCLUSIONS
 # =====================================================================
-s = new_slide("Итоги и чек-лист самопроверки", "Все требования ТЗ выполнены и подтверждены реальными скриншотами работы пайплайна", accent=GREEN)
-add_card(s, 0.4, 1.3, 6.12, 5.67, title="Чек-лист ТЗ", accent=GREEN, body_size=10.8,
+s = new_slide("Итоги", "Результаты последнего прогона и направления развития", accent=GREEN)
+add_card(s, 0.4, 1.3, 6.12, 5.67, title="Результаты", accent=GREEN, body_size=10.8,
          items=[
-             "✓ Airflow DAG: sensor ждёт батч, drift (PSI/KS) инициирует retraining только при PSI > 0.2 (stable run — skipped)",
-             "✓ PyCaret автоматизация без ручных шагов: setup → compare_models → save_model; 12 алгоритмов",
-             "✓ Все эксперименты и параметры логируются в MLflow (log_experiment=True, 29 runs)",
-             "✓ Новая модель в MLflow Registry с метриками и стадиями: None → Staging → Production (v1 → Archived)",
-             "✓ Flask-роутер делит трафик sticky hash, доли меняются динамически (70/30 ↔ 50/50), все заявки логируются с версией модели",
-             "✓ Единый log/report и business-контроль: accuracy, precision, recall, F1, ROC-AUC, conversion, revenue, engagement",
-             "✓ Конфиги через `.env`; версионирование кода (git), README и документация",
-             "✓ Презентация со скриншотами и отдельный публичный репозиторий",
-         ])
-add_card(s, 6.81, 1.3, 6.12, 5.67, title="Главные результаты", accent=BLUE, body_size=10.8,
-         items=[
-             f"Drift detection: max PSI = **4.7774** > 0.2 → retrain; stable batch max PSI = **0.0111** → skip",
-             "AutoML: challenger v2 (LogisticRegression), holdout Accuracy **0.8100**, F1 **0.7406**, ROC-AUC **0.8745**",
+             "Drift detection: max PSI = **4.7774** > 0.2 → переобучение запущено; на stable-батче max PSI = **0.0111** → пропуск",
+             "PyCaret выбрал LogisticRegression; challenger v2: holdout Accuracy **0.8100**, F1 **0.7406**, ROC-AUC **0.8745**",
              "A/B тест: 4001 запрос, 100% feedback; Accuracy **0.6619 → 0.8010** (+13.9 п.п.)",
-             "Значимость: χ² p = **2.24e-23**, Welch t-test p = **0.0046**, bootstrap 95% CI **[+0.112; +0.168]**",
-             "Бизнес: net revenue **65 250 → 89 865 (+37.7%)**, revenue/user **36.05 → 41.02**, targeted conversion **52.9% → 76.6%**",
-             "Решение: **winner = B, promote_to_production = true**; v2 → Production, v1 → Archived; Flask reload выполнен",
-             "Ограничения: синтетические данные; standalone Airflow; webhooks заменены записью в notifications.jsonl",
+             "Статзначимость: χ² p = **2.24e-23**, Welch t-test p = **0.0046**, bootstrap 95% CI **[+0.112; +0.168]**",
+             "Бизнес-эффект: net revenue **65 250 → 89 865 (+37.7%)**, revenue/user **36.05 → 41.02**, targeted conversion **52.9% → 76.6%**",
+             "Промоушен: v2 переведена в Production, v1 — в Archived; Flask перечитал модели через `/admin/reload`",
+         ])
+add_card(s, 6.81, 1.3, 6.12, 5.67, title="Ограничения и развитие", accent=BLUE, body_size=10.8,
+         items=[
+             "Датасет синтетический — на реальных данных потребуется отдельная проверка стабильности PSI и порогов",
+             "Офлайн-валидация challenger сейчас идёт по одному holdout; для большей надёжности можно добавить несколько временных срезов",
+             "Airflow запущен в standalone-режиме с SequentialExecutor; для нагрузки — Local/Celery/Kubernetes executor",
+             "Уведомления пишутся в `reports/notifications.jsonl`; можно подключить реальный webhook или Slack/Teams",
+             "Артефакты MLflow хранятся локально; для production — S3/MinIO и внешняя БД",
+             "A/B анализ запускается скриптом по логам; можно вынести в регулярную задачу и добавить дашборд мониторинга",
          ])
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
