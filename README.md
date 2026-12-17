@@ -1,201 +1,228 @@
-# ДЗ №5 — ML-процесс от мониторинга до A/B теста
+# ML-процесс: мониторинг дрейфа, переобучение и A/B тест
 
-Полный учебный production-пайплайн автоматического переобучения модели при обнаружении data drift:
+Учебный проект: пайплайн автоматического переобучения модели при data drift.
 
-**Airflow DAG (PSI/KS drift → условный retrain) → PyCaret AutoML → MLflow Tracking + Model Registry (Staging → Production) → Flask A/B-роутер со sticky routing и динамической долей трафика → анализ ML/бизнес-метрик и статистической значимости → промоушен победителя.**
-
-![Архитектура решения](docs/screenshots/01_architecture.png)
-
-## Что сделано (соответствие ТЗ)
-
-| Этап ТЗ | Реализация | Где смотреть |
-|---|---|---|
-| 1. Мониторинг data drift и запуск retraining | `dags/retraining_dag.py`: `FileSensor` → `detect_drift` (PSI по квантильным корзинам + KS-тест) → `BranchPythonOperator`; переобучение запускается **только** при `max PSI > 0.2` | `dags/retraining_dag.py`, `src/drift.py`, `reports/drift_report_drifted.json`, `reports/drift_report_stable.json` |
-| 2. AutoML с PyCaret | `src/automl.py`: `setup(log_experiment=True)` → `compare_models(sort="F1", fold=5, include=[...])` по 12 алгоритмам (Logistic Regression, Random Forest, XGBoost, LightGBM, Extra Trees, Gradient Boosting, AdaBoost, KNN, Naive Bayes, LDA, QDA, Decision Tree) → `finalize_model` → `save_model` | `11_mlflow_experiment_pycaret_runs.png`, `08_airflow_retrain_logs.png` |
-| 3. Регистрация в MLflow Model Registry | Python API: `mlflow.register_model("runs:/<run_id>/model", "conversion_churn_model")`; офлайн-валидация → `Staging`; после успешного A/B → `Production`, старая версия → `Archived` | `src/registry.py`, `src/automl.py`, `scripts/promote_model.py`, скриншоты `14`–`17` |
-| 4. A/B тест через Flask | `app.py`: sticky routing `sha256(salt:user_id)`, `POST /admin/traffic {"b_share": ...}` для динамического изменения доли трафика, `/predict`, `/feedback`, `/admin/reload`, `/health`, `/models`, `/stats`; логирование версии/стадии модели, фич, предсказания, вероятности и latency | `app.py`, `19_flask_api_routes.png`, `26_logs_preview.png` |
-| 5. Сбор метрик и анализ | `src/ab_analysis.py`: Accuracy/Precision/Recall/F1/ROC-AUC/Log loss, confusion matrix, 95% Wilson CI, χ²-тесты, Welch t-test, bootstrap CI, бизнес-метрики (conversion rate, targeted conversion, revenue, engagement); единый отчёт `reports/ab_report.{json,md,html}` + графики | `reports/ab_report.html`, `20_ab_report_dashboard_top.png`, `22a_...png`, `22b_...png` |
-| Бонус | нотификации в `reports/notifications.jsonl` (точка интеграции с webhook), unit-тесты, Docker Compose (Postgres для метаданных Airflow, MLflow с artifact proxy), диаграмма архитектуры | `src/notify.py`, `tests/`, `docker-compose.yml` |
-
-## Результаты демонстрации (фактические цифры)
-
-**Данные:** синтетический датасет конверсии (`data/`): 8 числовых признаков, бинарная цель `converted`; 4000 строк reference, 4000 строк current с сильным covariate+concept drift (PSI до 4.78), 2000 строк stable-батча для демонстрации ветки «дрейфа нет».
-
-**Дрейф (Airflow):**
-- Drifted batch: `max PSI = 4.7774` (`tenure_months`) > 0.2 → `retrain_automl` запущен, ветка `skip_retraining_no_drift` пропущена.
-- Stable batch (`data/current_batch_stable.csv`): `max PSI = 0.0111` ≤ 0.2 → `skip_retraining_no_drift` выполнен, `retrain_automl` пропущен.
-- PyCaret выбрал `LogisticRegression`; challenger v2: holdout accuracy **0.8100**, F1 **0.7406**, ROC-AUC **0.8745** (у champion v1 на новых данных: accuracy 0.6613, F1 0.6494, ROC-AUC 0.7679). Валидация пройдена → `v2` переведён в **Staging**.
-
-**A/B тест (4001 запрос, 100% ground-truth feedback; группа A — v1 Production, группа B — v2 Staging; доля трафика динамически менялась 70/30 → 50/50 после 800 запросов):**
-
-| Метрика | A: v1 Production | B: v2 Staging | Δ (B − A) |
-|---|---:|---:|---:|
-| Accuracy | 0.6619 | **0.8010** | **+0.1391** |
-| Precision | 0.5292 | **0.7659** | +0.2367 |
-| Recall | **0.8080** | 0.6970 | −0.1110 |
-| F1-score | 0.6396 | **0.7299** | +0.0903 |
-| ROC-AUC | 0.7700 | **0.8782** | +0.1082 |
-| Net revenue (total) | 65 250 | **89 865** | **+24 615** |
-| Revenue per user | 36.05 | **41.02** | +4.97 |
-| Targeted conversion rate | 52.92% | **76.59%** | +23.67 п.п. |
-
-**Статистическая значимость:**
-- χ²-тест правильности (A vs B): χ² = **99.238**, **p = 2.24e-23** < 0.05;
-- χ² sanity-check общей конверсии: p = 0.350 (не значимо — трафик разделён корректно);
-- χ² targeted conversion: p = 8.51e-25;
-- Welch t-test revenue per user: t = 2.833, **p = 0.0046** < 0.05;
-- bootstrap 95% CI для Accuracy uplift: **[+0.1119; +0.1677]**.
-
-**Решение:** `winner = B`, `promote_to_production = true`. Recall у B ниже, потому что champion v1 слишком агрессивно выдавал офферы (483 FP против 180 FP у B); precision/F1/выручка значимо выросли. `scripts/promote_model.py` перевёл **v2 → Production**, **v1 → Archived**; Flask перечитал модели через `POST /admin/reload`.
-
-## Структура репозитория
+Схема работы:
 
 ```
-.
-├── app.py                      # Flask A/B-роутер (sticky routing, dynamic traffic split, логирование)
-├── dags/retraining_dag.py      # Airflow DAG: sensor → drift → branch → PyCaret → validation → notify
-├── src/
-│   ├── config.py               # конфигурация из .env
-│   ├── data.py                 # генератор синтетических данных (reference / drifted / stable)
-│   ├── drift.py                # PSI, KS-тест, отчёт и графики дрейфа
-│   ├── automl.py               # PyCaret AutoML + MLflow logging + Registry + валидация
-│   ├── registry.py             # MLflow Model Registry helpers (Staging/Production/Archived)
-│   ├── ab_analysis.py          # метрики, статтесты, бизнес-метрики, отчёты JSON/MD/HTML, графики
-│   ├── tasks.py                # callables для Airflow-задач
-│   └── notify.py               # уведомления (файл + опциональный webhook)
-├── scripts/
-│   ├── generate_data.py        # генерация данных
-│   ├── train_baseline.py       # обучение baseline v1 → Production
-│   ├── simulate_traffic.py     # генерация HTTP-трафика + feedback для A/B
-│   ├── run_ab_analysis.py      # анализ A/B (--promote — опционально сразу промоутить)
-│   ├── promote_model.py        # Staging → Production по результатам A/B отчёта
-│   └── make_architecture_diagram.py
-├── tests/                      # pytest: drift, routing, A/B analysis
-├── data/                       # reference_train.csv, current_batch.csv, current_batch_stable.csv
-├── reports/                    # drift_report*.json, validation_report.json, ab_report.{json,md,html}, figures/
-├── docs/
-│   ├── ARCHITECTURE.md         # подробное описание архитектуры и этапов
-│   ├── REPORT.md               # отчёт по результатам A/B теста
-│   └── screenshots/            # скриншоты работы пайплайна (используются в презентации)
-├── presentation/
-│   └── HW5_retraining_ab_presentation.pptx / .pdf
-├── Dockerfile.airflow, Dockerfile.mlflow, docker-compose.yml
-├── requirements.txt, requirements-airflow.txt
-├── .env.example
-└── README.md
+reference/current data
+        │
+        ▼
+Airflow DAG: FileSensor → detect_drift (PSI + KS) → branch
+                                              │
+                          PSI > 0.2 ──────────┴────────── PSI <= 0.2
+                              │                                │
+                              ▼                                ▼
+                    PyCaret AutoML                  skip_retraining_no_drift
+                              │
+                              ▼
+              validate_candidate → MLflow Registry (Staging)
+                              │
+                              ▼
+              Flask A/B router (A=Production, B=Staging)
+                              │
+                              ▼
+          сбор логов и feedback → статтесты → promote_model.py
 ```
 
-## Быстрый запуск
+## Стек
 
-### 1. Инфраструктура (Docker)
+- Python 3.11
+- Apache Airflow 2.10.5 (Docker, PostgreSQL для метаданных)
+- PyCaret 3.3.2
+- MLflow 2.16.2 (Tracking + Model Registry)
+- Flask 3
+- scikit-learn, pandas, numpy, scipy, matplotlib
+- Docker Compose
+
+## Запуск
+
+### 1. Инфраструктура
 
 ```bash
-cp .env.example .env        # Windows: Copy-Item .env.example .env
+cp .env.example .env
 docker compose up -d --build
 ```
 
-Поднимаются:
-- **Postgres** (метаданные Airflow — надёжнее SQLite при одновременной работе scheduler/webserver);
-- **MLflow** `http://localhost:5000` (SQLite + artifact proxy, volume `./mlflow`);
-- **Airflow** `http://localhost:8080` (standalone, DAG `retraining_pipeline`, `@daily`).
+Сервисы:
 
-Если pip в Docker не достаёт pypi.org, пересоберите с зеркалом (переменная `PIP_INDEX_URL` пробрасывается как build arg):
+- MLflow UI — http://localhost:5000
+- Airflow UI — http://localhost:8080
+- PostgreSQL — внутри docker-сети
+
+Если pip в Docker не может достучаться до pypi.org, можно передать зеркало:
+
 ```bash
-# Linux / macOS:
+# Linux / macOS
 PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ docker compose build
-# Windows PowerShell:
+
+# Windows PowerShell
 $env:PIP_INDEX_URL="https://mirrors.aliyun.com/pypi/simple/"; docker compose build
 ```
-(в Dockerfile'ах также добавлены `libgomp1` для LightGBM/XGBoost и совместимые с Airflow 2.10.5 версии `cryptography`/`cffi`).
 
-Создайте известного администратора Airflow (пароль `admin`):
-```bash
-docker compose exec airflow airflow users create --username admin2 --firstname Admin --lastname User --role Admin --email admin2@example.com --password admin
-```
-(пользователь `admin` с random-паролем создаётся standalone автоматически и печатается в `docker compose logs airflow`).
-
-### 2. Python-окружение для скриптов и Flask
+Создать пользователя Airflow для входа в UI:
 
 ```bash
-uv venv .venv --python 3.11      # или python -m venv .venv
-uv pip install --python .venv/Scripts/python.exe -r requirements.txt   # pip install -r requirements.txt
+docker compose exec airflow airflow users create \
+  --username admin2 --firstname Admin --lastname User \
+  --role Admin --email admin2@example.com --password admin
 ```
 
-### 3. Baseline-модель v1 → Production
+### 2. Python-окружение
 
 ```bash
-.venv/Scripts/python.exe scripts/generate_data.py     # данные уже в репо, шаг воспроизводимости
-.venv/Scripts/python.exe scripts/train_baseline.py    # PyCaret + MLflow → conversion_churn_model v1 Production
+uv venv .venv --python 3.11
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt
 ```
 
-### 4. Запуск пайплайна переобучения в Airflow
+На Linux/macOS путь к интерпретатору будет `.venv/bin/python`.
 
-- Через UI: `http://localhost:8080` → DAG `retraining_pipeline` → **Trigger DAG** (без conf = drifted `data/current_batch.csv`).
-- Или CLI (Linux/macOS/WSL):
+### 3. Baseline-модель
+
+```bash
+python scripts/generate_data.py
+python scripts/train_baseline.py
+```
+
+`train_baseline.py` обучает модель на `data/reference_train.csv`, логирует эксперимент в MLflow и регистрирует версию v1 в стадии Production.
+
+### 4. Переобучение через Airflow
+
+Через UI: открыть DAG `retraining_pipeline` и нажать Trigger DAG — будет использован `data/current_batch.csv` с дрейфом.
+
+Через CLI:
+
 ```bash
 docker compose exec airflow airflow dags trigger retraining_pipeline
-# демонстрация ветки «дрейфа нет»:
+
+# запуск без дрейфа (ветка skip_retraining_no_drift)
 docker compose exec airflow airflow dags trigger retraining_pipeline \
   --conf '{"current_data_path": "data/current_batch_stable.csv"}'
 ```
-В Windows PowerShell проще указать conf в UI (Trigger DAG → Config JSON) или использовать REST API/CLI внутри контейнера.
 
-В результате DAG создаст `conversion_churn_model` v2 и переведёт её в **Staging** (`reports/validation_report.json`). Уведомления пишутся в `reports/notifications.jsonl`.
+После успешной валидации новая версия модели попадает в Staging.
 
 ### 5. Flask A/B-роутер
 
 ```bash
-.venv/Scripts/python.exe app.py       # http://localhost:8000, модели A=Production, B=Staging
+python app.py
 ```
 
+Сервис поднимается на http://localhost:8000.
+
 Проверка:
+
 ```bash
 curl http://localhost:8000/health
 curl http://localhost:8000/admin/traffic
-curl -X POST http://localhost:8000/admin/traffic -H "Content-Type: application/json" -d "{\"b_share\": 0.3}"
+
+curl -X POST http://localhost:8000/admin/traffic \
+  -H "Content-Type: application/json" \
+  -d '{"b_share": 0.3}'
 ```
 
 ### 6. Симуляция трафика, анализ и промоушен
 
 ```bash
-.venv/Scripts/python.exe scripts/simulate_traffic.py --b-share 0.7 --change-split-at 800 --new-b-share 0.5 --workers 4
-.venv/Scripts/python.exe scripts/run_ab_analysis.py     # reports/ab_report.html + figures
-.venv/Scripts/python.exe scripts/promote_model.py       # v2 → Production, v1 → Archived
+python scripts/simulate_traffic.py --b-share 0.7 --change-split-at 800 --new-b-share 0.5 --workers 4
+python scripts/run_ab_analysis.py
+python scripts/promote_model.py
 curl -X POST http://localhost:8000/admin/reload
 ```
 
-Тесты:
-```bash
-.venv/Scripts/python.exe -m pytest -q
+`run_ab_analysis.py` объединяет `logs/ab_requests.csv` и `logs/ab_feedback.csv`, считает метрики и статтесты, сохраняет отчёты в `reports/`:
+
+- `reports/ab_report.json`
+- `reports/ab_report.md`
+- `reports/ab_report.html`
+- `reports/figures/ab_*.png`
+
+`promote_model.py` читает решение из `reports/ab_report.json`: если challenger значимо лучше, версия из Staging переводится в Production, а старая Production-версия — в Archived.
+
+## API
+
+| Метод | Путь | Описание |
+|---|---|---|
+| GET | `/health` | статус сервиса, доли трафика, версии моделей |
+| GET | `/models` | информация о моделях A и B |
+| POST | `/predict` | `{"user_id": "...", "features": {...}}` |
+| POST | `/feedback` | `{"request_id": "...", "actual": 0/1}` |
+| GET | `/admin/traffic` | текущая доля трафика B |
+| POST | `/admin/traffic` | `{"b_share": 0.3}` — изменить долю трафика B |
+| POST | `/admin/reload` | перечитать модели из MLflow Registry |
+| GET | `/stats` | агрегированная статистика по логам |
+
+Маршрутизация sticky: группа определяется по `sha256(salt:user_id)`, поэтому один пользователь стабильно попадает в одну и ту же группу при заданной доле трафика.
+
+## Структура проекта
+
+```
+├── app.py                      # Flask A/B-роутер
+├── dags/retraining_dag.py      # Airflow DAG
+├── src/
+│   ├── config.py               # настройки из .env
+│   ├── data.py                 # генерация синтетических данных
+│   ├── drift.py                # PSI, KS-тест, отчёт и графики
+│   ├── automl.py               # PyCaret + MLflow + регистрация модели
+│   ├── registry.py             # работа со стадиями MLflow Registry
+│   ├── ab_analysis.py          # расчёт метрик, статтесты, отчёты
+│   ├── tasks.py                # функции для задач Airflow
+│   └── notify.py               # уведомления
+├── scripts/
+│   ├── generate_data.py
+│   ├── train_baseline.py
+│   ├── simulate_traffic.py
+│   ├── run_ab_analysis.py
+│   ├── promote_model.py
+│   ├── make_architecture_diagram.py
+│   └── build_presentation.py
+├── tests/                      # pytest
+├── data/                       # reference / drifted / stable CSV
+├── reports/                    # отчёты и графики
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── REPORT.md
+├── Dockerfile.airflow
+├── Dockerfile.mlflow
+├── docker-compose.yml
+├── requirements.txt
+├── requirements-airflow.txt
+├── .env.example
+└── README.md
 ```
 
-## Основные эндпоинты Flask
+## Конфигурация
 
-| Метод | Путь | Назначение |
+Параметры задаются через `.env` (пример — `.env.example`):
+
+| Переменная | Значение по умолчанию | Назначение |
 |---|---|---|
-| GET | `/health` | статус, доли трафика, загруженные версии/стадии моделей |
-| GET | `/models` | подробная информация о моделях A/B и их версиях |
-| POST | `/predict` | `{"user_id": "...", "features": {...}}` → sticky routing, предсказание, логирование |
-| POST | `/feedback` | `{"request_id": "...", "actual": 0/1}` → ground truth |
-| GET | `/admin/traffic` | текущая доля трафика B |
-| POST | `/admin/traffic` | `{"b_share": 0.3}` — динамическое изменение доли (70/30 ↔ 50/50) |
-| POST | `/admin/reload` | перечитать Production/Staging из MLflow Registry |
-| GET | `/stats` | агрегаты по логам: запросы, версии, positive rate, latency, feedback |
+| `MLFLOW_TRACKING_URI` | `http://localhost:5000` | адрес MLflow |
+| `MODEL_NAME` | `conversion_churn_model` | имя модели в Registry |
+| `DRIFT_PSI_THRESHOLD` | `0.2` | порог PSI для запуска переобучения |
+| `DRIFT_KS_ALPHA` | `0.05` | уровень значимости KS-теста |
+| `AUTOML_OPTIMIZE_METRIC` | `f1` | метрика выбора лучшей модели |
+| `AUTOML_FOLD` | `5` | число фолдов CV |
+| `MIN_HOLDOUT_F1` | `0.55` | минимальный F1 для Staging |
+| `MIN_HOLDOUT_ROC_AUC` | `0.70` | минимальный ROC-AUC для Staging |
+| `TRAFFIC_SPLIT_B` | `0.5` | начальная доля трафика на модель B |
+| `ROUTING_SALT` | `hw5-ab-experiment-2026` | соль для sticky routing |
+| `REVENUE_PER_CONVERSION` | `120` | выручка с конверсии |
+| `OFFER_DISCOUNT_COST` | `15` | стоимость оффера |
+| `SIGNIFICANCE_ALPHA` | `0.05` | уровень значимости статтестов |
 
-Логи: `logs/ab_requests.csv` (каждый запрос с версией/стадией модели, фичами, предсказанием, вероятностью, latency) и `logs/ab_feedback.csv` (факт); при анализе объединяются по `request_id` в `reports/ab_requests_enriched.csv`.
+## Тесты
 
-## Конфигурация (`.env`)
+```bash
+pytest -q
+```
 
-Все параметры вынесены в `.env` (шаблон — `.env.example`): `MLFLOW_TRACKING_URI`, `MLFLOW_EXPERIMENT_NAME`, `MODEL_NAME`, пути к данным, `DRIFT_PSI_THRESHOLD=0.2`, `DRIFT_KS_ALPHA=0.05`, `AUTOML_OPTIMIZE_METRIC=f1`, `AUTOML_FOLD=5`, `MIN_HOLDOUT_F1=0.55`, `MIN_HOLDOUT_ROC_AUC=0.70`, `TRAFFIC_SPLIT_B=0.5`, `ROUTING_SALT`, `REVENUE_PER_CONVERSION=120`, `OFFER_DISCOUNT_COST=15`, `SIGNIFICANCE_ALPHA=0.05`.
+Проверяются PSI/drift-детектор, sticky routing и доли трафика, а также расчёт A/B-метрик и решение о промоушене.
 
-## Документация и презентация
+## Документация
 
-- Подробное описание архитектуры и этапов: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- Отчёт по A/B тесту: [`docs/REPORT.md`](docs/REPORT.md) и [`reports/ab_report.md`](reports/ab_report.md), интерактивный dashboard [`reports/ab_report.html`](reports/ab_report.html)
-- Презентация со скриншотами: [`presentation/HW5_retraining_ab_presentation.pptx`](presentation/HW5_retraining_ab_presentation.pptx) и PDF-версия [`presentation/HW5_retraining_ab_presentation.pdf`](presentation/HW5_retraining_ab_presentation.pdf) (22 слайда)
-- Скриншоты: [`docs/screenshots/`](docs/screenshots/) — Airflow UI (DAG, графы drift/stable, логи задач), MLflow UI (эксперимент PyCaret, runs v1/v2, Registry), Flask API и логи, дашборд A/B отчёта, консольные выводы
-- Пересобрать презентацию из скриншотов: `pip install -r requirements-presentation.txt && python scripts/build_presentation.py`
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — описание этапов и архитектуры
+- [`docs/REPORT.md`](docs/REPORT.md) — отчёт по A/B тесту
+- [`reports/ab_report.html`](reports/ab_report.html) — HTML-отчёт с графиками
 
-## Разработка
-
-Дневник разработки ведётся локально в `.dev-diary/` и исключён из репозитория через `.gitignore` (в удалённый репозиторий не попадает).
+Презентация и скриншоты хранятся локально и не коммитятся в репозиторий.
